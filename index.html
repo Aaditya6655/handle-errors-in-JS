@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JavaScript Error Handling - Try/Catch Class</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-left: 4px solid #c33;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+
+        .success {
+            background: #efe;
+            color: #393;
+            padding: 15px;
+            border-left: 4px solid #393;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+
+        input,
+        button {
+            padding: 10px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        #userList {
+            margin-top: 20px;
+        }
+
+        .user-item {
+            background: #f8f9fa;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 5px;
+            border-left: 4px solid #007bff;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🛡️ JavaScript Error Handling Demo</h1>
+        <p>Try entering invalid data to see error handling in action!</p>
+
+        <div>
+            <input type="text" id="nameInput" placeholder="Enter name">
+            <input type="email" id="emailInput" placeholder="Enter email">
+            <input type="number" id="ageInput" placeholder="Enter age" min="1">
+            <button onclick="addUser()">Add User</button>
+            <button onclick="testErrors()">💥 Test Errors</button>
+        </div>
+
+        <div id="message"></div>
+        <div id="userList"></div>
+    </div>
+
+    <script>
+        class UserManager {
+            constructor() {
+                this.users = [];
+                this.maxUsers = 5;
+            }
+
+            // ✅ VALIDATION ERROR
+            validateUser(name, email, age) {
+                const errors = [];
+
+                if (!name || name.trim().length < 2) {
+                    errors.push('Name must be at least 2 characters');
+                }
+                if (!email || !email.includes('@')) {
+                    errors.push('Valid email required');
+                }
+                if (!age || age < 18 || age > 100) {
+                    errors.push('Age must be between 18-100');
+                }
+
+                if (errors.length > 0) {
+                    throw new Error(`Validation failed: ${errors.join(', ')}`);
+                }
+            }
+
+            // ✅ MAX USERS ERROR
+            checkUserLimit() {
+                if (this.users.length >= this.maxUsers) {
+                    throw new RangeError(`Maximum ${this.maxUsers} users allowed`);
+                }
+            }
+
+            // ✅ MAIN METHOD WITH TRY/CATCH
+            addUser(name, email, age) {
+                try {
+                    console.log('🔄 Processing user addition...');
+
+                    // Step 1: Validate input
+                    this.validateUser(name, email, age);
+
+                    // Step 2: Check limits
+                    this.checkUserLimit();
+
+                    // Step 3: Create user
+                    const user = {
+                        id: Date.now(),
+                        name: name.trim(),
+                        email: email.trim(),
+                        age: parseInt(age),
+                        createdAt: new Date().toLocaleString()
+                    };
+
+                    // Step 4: Add to array
+                    this.users.push(user);
+
+                    console.log('✅ User added successfully');
+                    return { success: true, user };
+
+                } catch (error) {
+                    console.error('❌ Error caught:', error.message);
+
+                    // ✅ CUSTOM ERROR HANDLING
+                    if (error instanceof Error) {
+                        return {
+                            success: false,
+                            message: error.message,
+                            type: error.name,
+                            timestamp: new Date().toLocaleString()
+                        };
+                    }
+
+                    // Generic error
+                    return {
+                        success: false,
+                        message: 'An unexpected error occurred',
+                        type: 'UnknownError'
+                    };
+                }
+            }
+
+            // ✅ DELETE USER WITH ERROR HANDLING
+            deleteUser(id) {
+                try {
+                    const index = this.users.findIndex(user => user.id === id);
+                    if (index === -1) {
+                        throw new Error(`User with ID ${id} not found`);
+                    }
+                    this.users.splice(index, 1);
+                    return { success: true };
+                } catch (error) {
+                    return {
+                        success: false,
+                        message: error.message
+                    };
+                }
+            }
+
+            getUsers() {
+                return this.users;
+            }
+        }
+
+        // 🌍 GLOBAL USER MANAGER INSTANCE
+        const userManager = new UserManager();
+
+        // 🎯 UI HELPER FUNCTIONS
+        function showMessage(message, type = 'info') {
+            const messageDiv = document.getElementById('message');
+            messageDiv.innerHTML = `
+                <div class="${type}">
+                    <strong>${type.toUpperCase()}:</strong> ${message}
+                    <br><small>${new Date().toLocaleTimeString()}</small>
+                </div>
+            `;
+            setTimeout(() => messageDiv.innerHTML = '', 5000);
+        }
+
+        function renderUsers() {
+            const userList = document.getElementById('userList');
+            const users = userManager.getUsers();
+
+            if (users.length === 0) {
+                userList.innerHTML = '<p>No users yet. Add some!</p>';
+                return;
+            }
+
+            userList.innerHTML = users.map(user => `
+                <div class="user-item">
+                    <strong>${user.name}</strong> (${user.age}) 
+                    <br>${user.email} 
+                    <br><small>Added: ${user.createdAt}</small>
+                    <button onclick="deleteUser(${user.id})" style="float:right; background:#dc3545; font-size:12px;">
+                        Delete
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // 🚀 MAIN ADD USER FUNCTION
+        function addUser() {
+            const name = document.getElementById('nameInput').value;
+            const email = document.getElementById('emailInput').value;
+            const age = document.getElementById('ageInput').value;
+
+            const result = userManager.addUser(name, email, age);
+
+            if (result.success) {
+                showMessage(`✅ User "${result.user.name}" added successfully!`, 'success');
+                document.getElementById('nameInput').value = '';
+                document.getElementById('emailInput').value = '';
+                document.getElementById('ageInput').value = '';
+            } else {
+                showMessage(`❌ ${result.message}`, 'error');
+            }
+
+            renderUsers();
+        }
+
+        // 🗑️ DELETE USER
+        function deleteUser(id) {
+            const result = userManager.deleteUser(id);
+            if (result.success) {
+                showMessage('✅ User deleted successfully!', 'success');
+            } else {
+                showMessage(`❌ ${result.message}`, 'error');
+            }
+            renderUsers();
+        }
+
+        // 💥 TEST VARIOUS ERRORS
+        function testErrors() {
+            showMessage('🧪 Testing different error scenarios...', 'info');
+
+            // Test 1: Invalid data
+            let result1 = userManager.addUser('A', 'invalid', 10);
+            showMessage(result1.message, 'error');
+
+            // Test 2: Fill up limit (add 5 valid users first)
+            for (let i = 0; i < 5; i++) {
+                userManager.addUser(`TestUser${i}`, `test${i}@email.com`, 25);
+            }
+            let result2 = userManager.addUser('Extra', 'extra@email.com', 30);
+            showMessage(result2.message, 'error');
+
+            renderUsers();
+        }
+
+        // Initial render
+        renderUsers();
+    </script>
+</body>
+
+</html>
